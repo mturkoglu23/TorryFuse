@@ -34,6 +34,7 @@ TorryFuse/
 │   ├── build_cache_and_stats.py     image inventory, Torrymeter linking, 224-px and 1600-px caches
 │   ├── duplicates_similarity.py     exact/near-duplicate audit (needed by make_folds.py)
 │   ├── make_folds.py                stratified 5-fold CV (random state 42) + 20 % validation per fold
+│   ├── unpack_release_dataset.py    lays out the published dataset and writes the paper's folds
 │   ├── prepare_view.py              image index (inputs.npz), SAM masks, earlier SAM-only inputs
 │   ├── gill_bg_white.py             background-only SAM mask for the gill set
 │   ├── bg_white_fullres.py          final cleaning: BiRefNet_HR ∪ SAM at original resolution
@@ -92,13 +93,22 @@ The paper used BiRefNet_HR revision `a7a562f6fd16021180f2f4348f4de003a2d3d1e1` a
 
 ## Data
 
-The images are **not** part of this repository (see *Data availability*). Put them under `data/`, or set
-`FFR_DATA_ROOT` to another folder. Folder names are set in `configs/experiment_config.yaml`:
+The images are **not** part of this repository (see *Data availability*). The published dataset has the form
+`TorryFuse_dataset/{whole_fish,eye,gill}/<grade>/<ID>.jpg` with `labels.csv` (grade, label, Torrymeter reading) and
+`folds_k5.csv` (the five-fold assignment of the paper). Lay it out for the scripts with
+
+```bash
+python preprocessing/unpack_release_dataset.py --release /path/to/TorryFuse_dataset
+```
+
+This creates the structure below under `data/` (or `FFR_DATA_ROOT`) with hard links, and writes the paper's folds to
+`results/splits/folds_k5.csv` of each image set; then skip `make_folds.py` (and `duplicates_similarity.py`) in step 1.
+Folder names are set in `configs/experiment_config.yaml`:
 
 ```text
 data/
 ├── new_dataset_fourclass_tam_boy/          whole fish (cropped to the fish with a margin)
-│   ├── Very Fresh/IMG_YYYYMMDD_HHMMSS.jpg
+│   ├── Very Fresh/WF_0001.jpg ...
 │   ├── Fresh/...
 │   ├── Near Spoiled/...
 │   └── Spoiled/...
@@ -117,7 +127,6 @@ data/
 * No annotation CSV is needed. `build_cache_and_stats.py` writes `dataset_analysis/image_inventory.csv` (rel_path,
   label, torrymeter_folder, image metadata) and `prepare_view.py` writes the index `cache/phase2/inputs.npz`
   (rel_path, label, torrymeter). The image order in this index is used by every later script.
-* File names of the form `IMG_YYYYMMDD_HHMMSS` are parsed for the capture date. This is only metadata.
 
 All derived files go to the working directory `outputs/`, or to `FFR_WORKDIR` if set. For the eye and gill sets they
 go to `outputs/datasets/<set>/`. The cleaned images go to `outputs/cleaned_fullres/`, or to `FFR_CLEAN_ROOT` if set.

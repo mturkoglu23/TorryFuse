@@ -4,7 +4,7 @@
 * builds the deterministic resized caches used by all experiments
   (224x224 PNG model input, 1600-px JPEG for figures / hashing / explainability),
 * extracts per-image metadata and acquisition-condition descriptors
-  (resolution, format, file size, capture time from the file name, brightness,
+  (resolution, format, file size, brightness,
   contrast, colour balance, background brightness, sharpness),
 * links each image to the Torrymeter-score sub-folder of the original source tree.
 
@@ -85,9 +85,6 @@ def _process(args):
 def main():
     cfg = load_config()
     df = list_images(cfg)
-    m = df["filename"].str.extract(r"IMG_(\d{8})_(\d{6})")
-    df["capture_datetime"] = pd.to_datetime(m[0] + m[1], format="%Y%m%d%H%M%S", errors="coerce")
-    df["capture_date"] = df["capture_datetime"].dt.date.astype(str)
 
     # Torrymeter score sub-folder of the original (uncropped) source tree, matched by file name
     src = Path(cfg["data"].get("torrymeter_source", ""))
