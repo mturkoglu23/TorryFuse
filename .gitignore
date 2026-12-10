@@ -1,0 +1,31 @@
+# data and everything derived from it
+data/
+outputs/
+checkpoints/
+cache/
+results/
+logs/
+datasets/
+cleaned_fullres/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.npy
+*.csv
+*.jpg
+*.jpeg
+*.png
+!docs/**/*.png
+*.pdf
+
+# Python / environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# internal notes (not for GitHub)
+RELEASE_NOTES_internal.md

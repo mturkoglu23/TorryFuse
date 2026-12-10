@@ -1,0 +1,21 @@
+# Exact versions of the environment used for the paper (Python 3.10.6, Windows 11, CUDA 13.0).
+# Only packages imported by this code (directly, or by the BiRefNet_HR remote code) are listed.
+# torch / torchvision are CUDA 13.0 builds (+cu130); install them first from the PyTorch wheel index for CUDA 13.0
+# (see the installation selector on pytorch.org), then the rest with pip install -r requirements.txt.
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
+timm==1.0.30
+transformers==4.57.1
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.7.2
+pandas==2.3.3
+pillow==12.3.0
+opencv-python-headless==5.0.0.93
+matplotlib==3.10.9
+PyYAML==6.0.3
+ImageHash==4.3.2
+psutil==7.2.2
+# required by the remote code of ZhengPeng7/BiRefNet_HR (loaded with trust_remote_code=True)
+einops==0.8.2
+kornia==0.8.2

@@ -1,0 +1,93 @@
+# TorryFuse - experiment configuration shared by every script.
+# Relative paths are relative to the repository root. The raw data root can be overridden with the environment
+# variable FFR_DATA_ROOT, the working (output) directory with FFR_WORKDIR (see common/ffr_common.py).
+
+project:
+  name: torryfuse
+
+data:
+  data_root: "data"
+  # image set -> folder below data_root that holds the class sub-folders <class>/<image>.jpg
+  image_dirs:
+    tam_boy: "new_dataset_fourclass_tam_boy"        # whole fish
+    goz: "new_dataset_fourclass_goz"                # eye (head close-ups)
+    solungac_bg: "new_dataset_fourclass_solungac"   # gill close-ups
+  # image set -> folder below data_root with one sub-folder per integer Torrymeter reading (2..15); every image file
+  # of the set must occur (same file name) in exactly one of these sub-folders
+  torrymeter_dirs:
+    tam_boy: "image/Tam Boy"
+    goz: "image/Göz"
+    solungac_bg: "image/Solungaç"
+  # Ordered from freshest to most spoiled (ordinal label index 0..3)
+  classes: ["Very Fresh", "Fresh", "Near Spoiled", "Spoiled"]
+  cache_dir: "cache"
+  input_size: 224            # 224-px cache (used for the duplicate audit and the earlier SAM-only inputs)
+  medium_long_side: 1600     # cached copy used for the SAM masks, hashing and figures
+  resize_interpolation: bicubic_antialias
+  jpeg_draft_scale: 4        # DCT-domain 1/4 decoding before resizing (deterministic)
+
+leakage:
+  exact_duplicate: sha256_of_file_and_decoded_pixels
+  near_duplicate_hashes: [phash, dhash, ahash]
+  near_duplicate_threshold: 6   # Hamming distance (64-bit hashes) reported as near-duplicate
+  embedding_model: resnet50.tv_in1k
+  embedding_cosine_threshold: 0.97
+
+cv:
+  method: StratifiedKFold      # StratifiedGroupKFold is used automatically if exact duplicates exist
+  n_splits: 5
+  shuffle: true
+  random_state: 42
+  val_fraction: 0.20           # stratified split of the TRAINING part only
+  val_random_state: 42
+
+training:
+  framework: PyTorch
+  batch_size: 16
+  optimizer: AdamW
+  lr: 1.0e-4
+  weight_decay: 0.01           # PyTorch AdamW default
+  betas: [0.9, 0.999]
+  loss: CrossEntropyLoss       # unweighted, no label smoothing
+  max_epochs: 100
+  scheduler: CosineAnnealingLR
+  scheduler_t_max: 100
+  scheduler_eta_min: 0.0
+  early_stopping_metric: val_macro_f1
+  early_stopping_patience: 15
+  early_stopping_tiebreak: val_loss  # lower is better when macro-F1 ties
+  seed: 42                     # seed index s uses 42 + s
+  mixed_precision: bf16        # torch.autocast on CUDA
+  deterministic: true
+  data_augmentation: none      # informational only: training/train_r50.py, train_hr.py and train_tld.py always
+                               # apply common/ffr_augment.py; training/train_backbones.py applies it with --aug
+  drop_last_if_single: true    # avoid a BatchNorm batch of size 1
+
+models:
+  - {key: resnet50,          timm: resnet50.tv_in1k,                          family: CNN,            label: ResNet50}
+  - {key: resnet101,         timm: resnet101.tv_in1k,                         family: CNN,            label: ResNet101}
+  - {key: densenet121,       timm: densenet121.tv_in1k,                       family: CNN,            label: DenseNet121}
+  - {key: efficientnet_b0,   timm: efficientnet_b0.ra_in1k,                   family: CNN,            label: EfficientNet-B0}
+  - {key: efficientnet_b3,   timm: efficientnet_b3.ra2_in1k,                  family: CNN,            label: EfficientNet-B3}
+  - {key: mobilenetv3_large, timm: mobilenetv3_large_100.ra_in1k,             family: Lightweight CNN, label: MobileNetV3-Large}
+  - {key: convnext_tiny,     timm: convnext_tiny.fb_in1k,                     family: Modern CNN,     label: ConvNeXt-Tiny}
+  - {key: xception,          timm: legacy_xception.tf_in1k,                   family: CNN,            label: Xception}
+  - {key: vit_base16,        timm: vit_base_patch16_224.augreg2_in21k_ft_in1k, family: Vision Transformer, label: ViT-Base/16, img_size: true}
+  - {key: swin_tiny,         timm: swin_tiny_patch4_window7_224.ms_in1k,      family: Hierarchical Transformer, label: Swin-Tiny, img_size: true}
+
+# Additional backbones of the screening (same protocol; training/train_backbones.py --model-set v2 / all).
+# img_size: true -> the network is built for the input resolution of the view (ViT-type and MaxViT).
+models_v2:
+  - {key: resnet50_a1,      timm: resnet50.a1_in1k,                          family: CNN (modern recipe), label: ResNet50-A1}
+  - {key: bit_r50,          timm: resnetv2_50x1_bit.goog_in21k_ft_in1k,      family: CNN (BiT, in21k),    label: BiT-R50x1}
+  - {key: effnetv2_s,       timm: tf_efficientnetv2_s.in21k_ft_in1k,         family: CNN (in21k),         label: EfficientNetV2-S}
+  - {key: convnextv2_tiny,  timm: convnextv2_tiny.fcmae_ft_in22k_in1k,       family: Modern CNN (FCMAE),  label: ConvNeXtV2-Tiny}
+  - {key: convnext_t_dino3, timm: convnext_tiny.dinov3_lvd1689m,             family: Foundation (DINOv3), label: ConvNeXt-T DINOv3}
+  - {key: convnext_s_dino3, timm: convnext_small.dinov3_lvd1689m,            family: Foundation (DINOv3), label: ConvNeXt-S DINOv3}
+  - {key: caformer_s18,     timm: caformer_s18.sail_in22k_ft_in1k,           family: Hybrid (MetaFormer), label: CAFormer-S18}
+  - {key: maxvit_tiny,      timm: maxvit_tiny_tf_224.in1k,                   family: Hybrid (MaxViT),     label: MaxViT-Tiny, img_size: true}
+  - {key: vit_s_dino2,      timm: vit_small_patch14_reg4_dinov2.lvd142m,     family: Foundation (DINOv2), label: ViT-S/14 DINOv2, img_size: true}
+  - {key: vit_b_dino2,      timm: vit_base_patch14_reg4_dinov2.lvd142m,      family: Foundation (DINOv2), label: ViT-B/14 DINOv2, img_size: true}
+  - {key: vit_b_dino3,      timm: vit_base_patch16_dinov3.lvd1689m,          family: Foundation (DINOv3), label: ViT-B/16 DINOv3, img_size: true}
+  - {key: eva02_base,       timm: eva02_base_patch14_224.mim_in22k,          family: Foundation (EVA-02), label: EVA02-Base, img_size: true}
+  - {key: beitv2_base,      timm: beitv2_base_patch16_224.in1k_ft_in22k_in1k, family: Vision Transformer (BEiTv2), label: BEiTv2-Base, img_size: true}
