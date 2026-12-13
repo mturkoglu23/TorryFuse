@@ -290,7 +290,7 @@ done before this code and is not included.
 
 If you use this code, please cite:
 
-> İşgüzar S., Dürrani Ö., Polat O., Gürel İnanlı A., Ateşşahin T., Türkoğlu M. TorryFuse: Torrymeter-guided
+> İşgüzar S., Dürrani Ö., Polat O., Gürel İnanlı A., Ateşşahin T., Cömert Z., Türkoğlu M. TorryFuse: Torrymeter-guided
 > dual-expert deep learning for multi-region freshness grading of gilthead seabream (*Sparus aurata*).
 > (under review; the full reference will be added after publication)
 
